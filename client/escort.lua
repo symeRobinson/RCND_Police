@@ -44,6 +44,7 @@ exports.ox_target:addGlobalPlayer({
         icon = 'fas fa-hands-bound',
         label = 'Escort',
         distance = 1.5,
+        groups = { 'slmpd' },
         canInteract = function(entity)
             return IsPedCuffed(entity) and not IsEntityAttachedToEntity(entity, cache.ped) and not playerState.invBusy
         end,
@@ -56,6 +57,7 @@ exports.ox_target:addGlobalPlayer({
         icon = 'fas fa-hands-bound',
         label = 'Release',
         distance = 1.5,
+        groups = { 'slmpd' },
         canInteract = function(entity)
             return IsPedCuffed(entity) and IsEntityAttachedToEntity(entity, cache.ped) and not playerState.invBusy
         end,
@@ -68,6 +70,7 @@ exports.ox_target:addGlobalPlayer({
         icon = "fa-solid fa-right-to-bracket",
         label = "Place in vehicle",
         distance = 1.5,
+        groups = { 'slmpd' },
         canInteract = function(entity)
             local ped = cache.ped
             return IsPedCuffed(entity) and IsEntityAttachedToEntity(entity, ped) and not playerState.invBusy and nearbySeatVehicleCheck(ped)
@@ -98,6 +101,35 @@ exports.ox_target:addGlobalPlayer({
             StopEscortPlayer(GetPlayerServerId(NetworkGetPlayerIndexFromPed(data.entity)), VehToNet(veh), closestSeat)
         end
     },
+})
+
+exports.ox_target:addGlobalVehicle({
+    {
+        name = 'ND_Police:pullout',
+        icon = 'fa-solid fa-person-running',
+        label = 'Get out of vehicle',
+        distance = 2.5,
+        groups = { 'slmpd' },
+        canInteract = function(entity)
+            for i = -1, GetVehicleMaxNumberOfPassengers(entity) - 1 do
+                local ped = GetPedInVehicleSeat(entity, i)
+                if ped ~= 0 and IsPedCuffed(ped) then
+                    return true
+                end
+            end
+            return false
+        end,
+        onSelect = function(data)
+            local veh = data.entity
+            for i = -1, GetVehicleMaxNumberOfPassengers(veh) - 1 do
+                local ped = GetPedInVehicleSeat(veh, i)
+                if ped ~= 0 and IsPedCuffed(ped) then
+                    TriggerServerEvent('ND_Police:pullOutVehicle', GetPlayerServerId(NetworkGetPlayerIndexFromPed(ped)))
+                    break
+                end
+            end
+        end
+    }
 })
 
 local isEscorted = playerState.isEscorted
