@@ -5,15 +5,8 @@ end
 local gunAnim = nil
 local holdingShield = false
 local shield = nil
-local ox_inventory = exports.ox_inventory
 local createdProps = {}
 local shieldPositions = {
-    onBack = {
-        bone = 38,
-        pos = vec3(0.0, -0.25, 0.0),
-        rot = vec3(-10.0, 90.0, 0.0),
-        rotationOrder = 1
-    },
     inUse = {
         bone = 62,
         pos = vec3(-0.05, -0.06, -0.09),
@@ -71,12 +64,6 @@ AddStateBagChangeHandler("ND_Police:hasShield", nil, function(bagName, key, valu
     playerProps[#playerProps+1] = createProp(ped, value.bone, value.pos, value.rot, value.rotationOrder)
 end)
 
-local function shieldOnBack(status)
-    local state = LocalPlayer.state
-    state:set("ND_Police:hasShield", status and shieldPositions.onBack, true)
-    SetPlayerSprint(cache.playerId, not status)
-end
-
 local function shieldInUse(status)
     local state = LocalPlayer.state
     state:set("ND_Police:hasShield", status and shieldPositions.inUse, true)
@@ -107,8 +94,6 @@ local function disableShield()
         ClearPedTasks(ped)
         SetControlNormal(0, 36, 1.0)
     end)
-
-    return ox_inventory:Search("count", "shield") > 0 and shieldOnBack(true)
 end
 
 local function enableShield()
@@ -135,7 +120,6 @@ local function enableShield()
     lib.RequestAnimDict("combat@gestures@gang@pistol_1h@beckon")
     TaskPlayAnim(ped, "combat@gestures@gang@pistol_1h@beckon", "-90", 8.0, -8.0, -1, 50, 0.0, false, false, false)
     Wait(600)
-    shieldOnBack(false)
     shieldInUse(true)
     
     CreateThread(function()
@@ -162,23 +146,10 @@ local function enableShield()
     end)
 end
 
-AddEventHandler("onResourceStart", function(resourceName)
-    if resourceName ~= GetCurrentResourceName() then return end
-    local count = ox_inventory:Search("count", "shield")
-    return count > 0 and shieldOnBack(true)
-end)
-
-AddEventHandler("onResourceStop", function(resourceName)
-    if resourceName ~= GetCurrentResourceName() then return end
-    local count = ox_inventory:Search("count", "shield")
-    return count > 0 and shieldOnBack(false)
-end)
-
-exports("hasShield", shieldOnBack)
-
-exports("useShield", function(data, slot)
-    ox_inventory:useItem(data, function(data)
-        if not data then return end
+exports("toggleShield", function()
+    if holdingShield then
+        disableShield()
+    else
         enableShield()
-    end)
+    end
 end)

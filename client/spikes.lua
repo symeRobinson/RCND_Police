@@ -2,6 +2,7 @@ exports.ox_target:addModel('p_ld_stinger_s', {
     {
         icon = 'fa-solid fa-lock',
         label = 'Pick up spike strip',
+        groups = { 'slmpd' },
         onSelect = function(data)
             if lib.progressBar({
                 duration = 1500,
@@ -31,32 +32,18 @@ exports('deploySpikestrip', function()
         return
     end
 
-    local count = exports.ox_inventory:Search('count', 'spikestrip')
-    local options = {}
-    local size
+    local options = {
+        { value = '1', label = '1' },
+        { value = '2', label = '2' },
+        { value = '3', label = '3' },
+        { value = '4', label = '4' },
+    }
 
-    if count < 1 then
-        return
-    elseif count > 1 then
-        for i = 1, count do
-            options[i] = {
-                value = tostring(i),
-                label = tostring(i)
-            }
+    local input = lib.inputDialog('Deploy Spikestrip', {
+        { type = 'select', label = 'Size', options = options }
+    })
 
-            if i == 4 then break end
-        end
-
-        size = lib.inputDialog('Deploy Spikestrip', {
-            { type = 'select', label = 'Size', options = options }
-        })
-
-        if not size then return end
-
-        size = tonumber(size[1])
-    else
-        size = 1
-    end
+    local size = input and tonumber(input[1]) or 1
 
     if lib.progressBar({
         duration = 1000 * size,

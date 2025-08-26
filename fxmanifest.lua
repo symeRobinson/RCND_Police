@@ -16,7 +16,6 @@ data_file "AUDIO_SOUNDDATA" "audiodata/nd_police.dat"
 
 dependencies {
     "ox_target",
-    "ox_inventory",
     "ox_lib"
 }
 
@@ -27,18 +26,13 @@ shared_scripts {
 
 server_scripts {
     'server/main.lua',
-    'server/evidence.lua',
     'server/cuff.lua'
 }
 
 client_scripts {
-    'client/main.lua',
     'client/cuff.lua',
     'client/escort.lua',
-    'client/evidence.lua',
-    'client/gsr.lua',
     'client/spikes.lua',
     'client/shield.lua',
-    'client/shotspotter.lua',
-    'client/locker_rooms.lua'
+    'client/radial.lua'
 }

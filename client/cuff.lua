@@ -3,12 +3,10 @@ local currentCuffType = "cuffs"
 local npwd = GetResourceState("npwd") == "started"
 
 local cuffSounds = {
-    cuffs = {"cuff", "uncuff"},
-    zipties = {"zip", "unzip"}
+    cuffs = {"cuff", "uncuff"}
 }
 local cuffModels = {
-    cuffs = `police_cuffs`,
-    zipties = `police_zip_tie_positioned`
+    cuffs = `police_cuffs`
 }
 local cuffAnims = {
     back = {
@@ -29,16 +27,6 @@ local cuffInfo = {
         front = {
             pos = vec3(-0.025, 0.0, 0.085),
             rot = vec3(10.0, 75.0, 0.0)
-        }
-    },
-    zipties = {
-        back = {
-            pos = vec3(0.01, 0.06, 0.035),
-            rot = vec3(-90.0, 110.0, -65.0)
-        },
-        front = {
-            pos = vec3(-0.02, 0.0, 0.085),
-            rot = vec3(100.0, 75.0, 0.0)
         }
     }
 }
@@ -279,14 +267,14 @@ local function getAngle(ped, targetPed, pedCoords, targetPedCoords)
     return dotProduct > 0 and "front" or "back"
 end
 
-local function normalCuffPlayer(ped, targetPed, targetPlayer, cuffType, slot)
+local function normalCuffPlayer(ped, targetPed, targetPlayer, cuffType)
     local dict = "mp_arresting"
     local coords = GetEntityCoords(ped)
     local targetState = Player(targetPlayer).state
     if targetState.gettingCuffed or targetState.isCuffing or targetState.isCuffed then return end
 
     local angle = getAngle(ped, targetPed, coords, GetEntityCoords(targetPed))
-    TriggerServerEvent("ND_Police:syncNormalCuff", targetPlayer, angle, cuffType, slot)
+    TriggerServerEvent("ND_Police:syncNormalCuff", targetPlayer, angle, cuffType)
     Wait(100)
 
     lib.requestAnimDict(dict)
@@ -295,7 +283,7 @@ local function normalCuffPlayer(ped, targetPed, targetPlayer, cuffType, slot)
     ClearPedTasks(ped)
 end
 
-local function agressiveCuffPlayer(ped, targetPed, targetPlayer, cuffType, slot)
+local function agressiveCuffPlayer(ped, targetPed, targetPlayer, cuffType)
     local dict = "mp_arrest_paired"
     local coords = GetEntityCoords(ped)
     local heading = GetEntityHeading(ped)
@@ -305,7 +293,7 @@ local function agressiveCuffPlayer(ped, targetPed, targetPlayer, cuffType, slot)
     local playerState = Player(cache.serverId).state
     playerState:set("isCuffing", true, true)
 
-    TriggerServerEvent("ND_Police:syncAgressiveCuff", targetPlayer, "back", cuffType, slot, heading)
+    TriggerServerEvent("ND_Police:syncAgressiveCuff", targetPlayer, "back", cuffType, heading)
     Wait(100)
 
     lib.requestAnimDict(dict)
@@ -362,7 +350,7 @@ local function uncuffPed(ped, cuffType)
     StopEscortPlayer(serverId)
 end
 
-local function cuffPed(ped, cuffType, slot)
+local function cuffPed(ped, cuffType)
     if not ped or not DoesEntityExist(ped) then return end
 
     local allow, agressive = canCuffPed(ped, cuffType)
@@ -371,9 +359,9 @@ local function cuffPed(ped, cuffType, slot)
     local player = GetPlayerServerId(NetworkGetPlayerIndexFromPed(ped))
 
     if agressive then
-        agressiveCuffPlayer(cache.ped, ped, player, cuffType, slot)
+        agressiveCuffPlayer(cache.ped, ped, player, cuffType)
     else
-        normalCuffPlayer(cache.ped, ped, player, cuffType, slot)
+        normalCuffPlayer(cache.ped, ped, player, cuffType)
     end
 end
 
@@ -437,29 +425,6 @@ AddEventHandler("onResourceStop", function(resource)
     end
 end)
 
-AddEventHandler("ND_Police:unziptie", function()
-    if cache.vehicle then return end
-    local targetPed = getTargetPed()
-    uncuffPed(targetPed, "zipties")
-end)
-
-exports("ziptie", function(data, slot)
-    if cache.vehicle then return end
-    local targetPed = getTargetPed()
-    cuffPed(targetPed, "zipties", slot)
-end)
-
-exports("uncuff", function(data, slot)
-    if cache.vehicle then return end
-    local targetPed = getTargetPed()
-    uncuffPed(targetPed, "cuffs")
-end)
-
-exports("cuff", function(data, slot)
-    if cache.vehicle then return end
-    local targetPed = getTargetPed()
-    cuffPed(targetPed, "cuffs", slot)
-end)
 
 lib.addKeybind({
     name = "handsup",
@@ -490,27 +455,12 @@ exports.ox_target:addGlobalPlayer({
         icon = "fas fa-handcuffs",
         label = "Cuff player",
         distance = 1.5,
-        items = "cuffs",
+        groups = { 'slmpd' },
         canInteract = function(entity)
             return canCuffPed(entity, "cuffs") and not IsPedCuffed(entity)
         end,
         onSelect = function(data)
-            local ped = data.entity
-            cuffPed(ped, "cuffs")
-        end
-    },
-    {
-        name = "ND_Police:ziptie",
-        icon = "fas fa-handcuffs",
-        label = "Ziptie player",
-        distance = 1.5,
-        items = "zipties",
-        canInteract = function(entity)
-            return canCuffPed(entity, "zipties") and not IsPedCuffed(entity)
-        end,
-        onSelect = function(data)
-            local ped = data.entity
-            cuffPed(ped, "zipties")
+            cuffPed(data.entity, "cuffs")
         end
     },
     {
@@ -518,7 +468,7 @@ exports.ox_target:addGlobalPlayer({
         icon = "fas fa-handcuffs",
         label = "Remove handcuffs",
         distance = 1.5,
-        items = "handcuffkey",
+        groups = { 'slmpd' },
         canInteract = function(entity)
             return IsPedCuffed(entity) and Player(GetPlayerServerId(NetworkGetPlayerIndexFromPed(entity))).state.cuffType == "cuffs"
         end,
@@ -526,35 +476,4 @@ exports.ox_target:addGlobalPlayer({
             uncuffPed(data.entity, "cuffs")
         end
     },
-    {
-        name = "ND_Police:unziptie",
-        icon = "fas fa-handcuffs",
-        label = "Remove zipties",
-        distance = 1.5,
-        items = "tools",
-        canInteract = function(entity)
-            return IsPedCuffed(entity) and Player(GetPlayerServerId(NetworkGetPlayerIndexFromPed(entity))).state.cuffType == "zipties"
-        end,
-        onSelect = function(data)
-            uncuffPed(data.entity, "zipties")
-        end
-    },
-    {
-        name = "ND_Police:searchPlayer",
-        icon = "fa-solid fa-magnifying-glass",
-        label = "Search",
-        distance = 1.5,
-        canInteract = function(entity)
-            if handsUpStatus or LocalPlayer.state.invBusy then return end
-            local targetPlayer = GetPlayerServerId(NetworkGetPlayerIndexFromPed(entity))
-            local state = Player(targetPlayer).state
-            return state.isCuffed or state.handsUp
-        end,
-        onSelect = function(data)
-            local targetPlayer = GetPlayerServerId(NetworkGetPlayerIndexFromPed(data.entity))
-            if not targetPlayer then return end
-            
-            exports.ox_inventory:openInventory("player", targetPlayer)
-        end
-    }
 })
